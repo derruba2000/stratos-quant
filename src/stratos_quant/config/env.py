@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -40,7 +41,16 @@ class AppConfig:
 
 def load_settings(env_file: str | Path = ".env") -> AppConfig:
     """Load and validate runtime settings from environment variables."""
-    load_dotenv(dotenv_path=env_file, override=True)
+    resolved_env: str | Path = env_file
+    if (
+        getattr(sys, "frozen", False)
+        and str(env_file) == ".env"
+        and not Path(env_file).is_file()
+    ):
+        exe_env = Path(sys.executable).resolve().parent / ".env"
+        if exe_env.is_file():
+            resolved_env = exe_env
+    load_dotenv(dotenv_path=resolved_env, override=True)
 
     sqlite_db_path = (os.getenv("SQLITE_DB_PATH") or "").strip()
     api_usage = (os.getenv("API_USAGE") or "ollama").strip().upper()
