@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "stratos-quant"
-version = "0.1.0"
+version = "1.0.0"
 description = "Portfolio rebalancing platform with quantitative engines and local LLM advisory"
 authors = ["Stratos Quant Team"]
 readme = "README.md"
