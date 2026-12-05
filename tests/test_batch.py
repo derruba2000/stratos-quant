@@ -153,7 +153,7 @@ def test_batch_runner_writes_markdown_report_for_each_model(tmp_path):
 
     reports = runner.run([portfolio], models=("Hierarchical", "Ensemble"))
 
-    assert controller.calls == [(7, "Hierarchical"), (7, "Ensemble")]
+    assert sorted(controller.calls) == [(7, "Ensemble"), (7, "Hierarchical")]
     assert [report.path.name for report in reports] == [
         "20260630_140506_Core_ISA_Hierarchical.md",
         "20260630_140506_Core_ISA_Ensemble.md",

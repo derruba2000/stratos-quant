@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 from sqlalchemy import text
@@ -24,7 +25,8 @@ def test_create_sqlite_engine_connects_to_database(tmp_path):
 
 
 def test_create_sqlite_engine_handles_special_characters_in_path(tmp_path):
-    db_file = tmp_path / "portfolio #1?.sqlite3"
+    filename = "portfolio #1%20.sqlite3" if sys.platform == "win32" else "portfolio #1?.sqlite3"
+    db_file = tmp_path / filename
     db_file.write_text("", encoding="utf-8")
 
     settings = AppConfig(

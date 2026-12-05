@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import argparse
 import os
+import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 import gradio as gr
@@ -19,7 +22,23 @@ from .controller import (
     ORDERS_READY_MESSAGE,
 )
 
-LOGO_PATH = Path(__file__).resolve().parents[3] / "logoStrat.png"
+def _resolve_logo_path() -> Path:
+    local_path = Path(__file__).resolve().parents[3] / "logoStrat.png"
+    if local_path.is_file():
+        return local_path
+    if getattr(sys, "frozen", False):
+        meipass = getattr(sys, "_MEIPASS", "")
+        if meipass:
+            frozen_path = Path(meipass) / "logoStrat.png"
+            if frozen_path.is_file():
+                return frozen_path
+        exe_path = Path(sys.executable).resolve().parent / "logoStrat.png"
+        if exe_path.is_file():
+            return exe_path
+    return local_path
+
+
+LOGO_PATH = _resolve_logo_path()
 
 
 CSS = """
@@ -227,15 +246,45 @@ def launch_network_options() -> dict[str, str | int | None]:
     }
 
 
-def main() -> None:
-    network_options = launch_network_options()
-    build_app().queue().launch(
-        **network_options,
-        show_error=True,
-        favicon_path=LOGO_PATH,
-        theme=gr.themes.Soft(primary_hue="teal", secondary_hue="blue"),
-        css=CSS,
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Launch the Stratos Quant Control Board.")
+    parser.add_argument("--host", default=None, help="Server host address to bind.")
+    parser.add_argument("--port", type=int, default=None, help="Server TCP port.")
+    parser.add_argument(
+        "--inbrowser",
+        action="store_true",
+        help="Open the UI in the default web browser on launch.",
     )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Build the Gradio app and exit without launching the server.",
+    )
+    args = parser.parse_args(argv)
+
+    app = build_app()
+    if args.check:
+        print("Stratos Quant check passed.")
+        return
+
+    network_options = launch_network_options()
+    if args.host:
+        network_options["server_name"] = args.host
+    if args.port is not None:
+        network_options["server_port"] = args.port
+
+    launch_kwargs: dict[str, object] = {
+        **network_options,
+        "show_error": True,
+        "theme": gr.themes.Soft(primary_hue="teal", secondary_hue="blue"),
+        "css": CSS,
+    }
+    if LOGO_PATH.is_file():
+        launch_kwargs["favicon_path"] = str(LOGO_PATH)
+    if args.inbrowser:
+        launch_kwargs["inbrowser"] = True
+
+    app.queue().launch(**launch_kwargs)
 
 
 if __name__ == "__main__":
