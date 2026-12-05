@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import os
 import threading
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -242,30 +242,24 @@ class StrategyBatchRunner:
             for model_name in models
         ]
 
-        reports: list[StrategyReport] = []
-        lock = threading.Lock()
-
         def _run_work_item(
             item: tuple[PortfolioBatchTarget, str, AllocationResult | None],
-        ) -> None:
+        ) -> StrategyReport:
             portfolio, model_name, allocation = item
-            report = self._run_one(
+            return self._run_one(
                 portfolio, model_name, precomputed_allocation=allocation
             )
-            with lock:
-                reports.append(report)
 
         _progress(
             f"[batch] Dispatching {len(work_items)} task(s) "
             f"to {num_workers} worker(s) ..."
         )
         with ThreadPoolExecutor(max_workers=num_workers) as executor:
-            futures = {
-                executor.submit(_run_work_item, item): item
+            futures = [
+                executor.submit(_run_work_item, item)
                 for item in work_items
-            }
-            for future in as_completed(futures):
-                future.result()  # re-raise any worker exception
+            ]
+            reports = [future.result() for future in futures]
 
         _progress(f"[batch] All {len(reports)} task(s) complete.")
         return tuple(reports)
